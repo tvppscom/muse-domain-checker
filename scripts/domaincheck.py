@@ -4,7 +4,7 @@ By tvppscom - free online toolbox: www.tvpps.com
 Standard library only, read-only. Uses public DNS-over-HTTPS (Cloudflare)
 and RDAP. Usage: domaincheck.py <domain> [domain...] [--json]"""
 import json, re, sys, urllib.request, urllib.parse
-UA = "domain-checker/1.0 (personal read-only tool)"
+UA = "domain-checker/1.1 (personal read-only tool)"
 
 def get(url):
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/dns-json"})
@@ -42,4 +42,9 @@ if __name__ == "__main__":
             print(f"== {r['domain']} ==")
             for t in ("A", "AAAA", "CNAME", "MX", "NS"):
                 if r[t]: print(f"{t}: {', '.join(r[t][:6])}")
-            print("rdap:", json.dumps(r["rdap"], ensure_ascii=False)[:300])
+            exp = (r["rdap"].get("events") or {}).get("expiration")
+            if exp:
+                from datetime import datetime, timezone
+                days = (datetime.fromisoformat(exp.replace("Z","+00:00")) - datetime.now(timezone.utc)).days
+                print(f"expires: {exp[:10]} ({days} days left)" + ("  <-- RENEW SOON" if days < 60 else ""))
+            print("rdap status:", r["rdap"].get("status"))
